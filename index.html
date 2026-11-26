@@ -42,18 +42,39 @@
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "LocalBusiness",
+  "@type": ["LocalBusiness", "Store"],
   "name": "Cosmic Pets",
-  "description": "Custom-made cosmic pet portraits, created by hand as digital collage and printed mixed media.",
+  "description": "Cosmic Pets creates one-of-a-kind, handmade cosmic portraits of your pet: mixed-media digital collage that makes your cat, dog, rabbit or other companion the main character of their own fantasy universe. Made by hand in the UK, never with generative AI.",
   "url": "https://www.cosmicpets.co.uk/",
   "email": "hello@cosmicpets.co.uk",
-  "image": "https://www.cosmicpets.co.uk/assets/img/hero-candy.webp",
+  "image": "https://www.cosmicpets.co.uk/assets/img/og-cover.jpg",
+  "logo": "https://www.cosmicpets.co.uk/assets/img/cosmic-pets-logo-horizontal.svg",
   "founder": { "@type": "Person", "name": "Irina Csapo" },
   "sameAs": ["https://www.instagram.com/cosmic_pet_portraits/"],
-  "areaServed": "GB",
-  "priceRange": "££"
+  "areaServed": { "@type": "Country", "name": "United Kingdom" },
+  "priceRange": "£59–£149",
+  "makesOffer": [
+    { "@type": "Offer", "name": "Cosmic Download", "price": "59", "priceCurrency": "GBP", "description": "High-resolution digital file of your pet's cosmic portrait, print it yourself at any size A5 to A1." },
+    { "@type": "Offer", "name": "Cosmic Print", "price": "99", "priceCurrency": "GBP", "description": "Your pet's cosmic portrait printed on 300gsm card and shipped to you." },
+    { "@type": "Offer", "name": "Cosmic Magic", "price": "149", "priceCurrency": "GBP", "description": "Your pet's cosmic portrait printed, framed and hand-finished with gold flakes, glitter and collage. Free UK delivery." }
+  ]
 }
 </script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to order a custom cosmic pet portrait",
+  "description": "Order a handmade cosmic portrait of your pet from Cosmic Pets in three steps.",
+  "totalTime": "P5D",
+  "step": [
+    { "@type": "HowToStep", "position": 1, "name": "Email a photo", "text": "Send a clear photo of your pet and a little about them to hello@cosmicpets.co.uk, or use the order form." },
+    { "@type": "HowToStep", "position": 2, "name": "See a preview", "text": "The artist builds a personalised cosmic world around your pet and sends you a preview, usually within about 5 working days." },
+    { "@type": "HowToStep", "position": 3, "name": "Receive your portrait", "text": "Once you are happy, it is delivered as a high-resolution download, or printed, framed and shipped to you." }
+  ]
+}
+</script>
+
 </head>
 <body>
 
