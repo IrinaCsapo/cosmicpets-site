@@ -369,8 +369,8 @@
     if (!cards.length) { return; }
 
     var MAX_ROT = 12;   // degrees of tilt at the edge
-    var DROP    = 66;   // px an edge card sinks below centre
-    var RISE    = 10;   // px the centre card lifts
+    var DROP    = 86;   // px an edge card sinks below centre (scaled with larger cards)
+    var RISE    = 13;   // px the centre card lifts
     var MIN_SC  = 0.9;  // how small an edge card shrinks to
     var SPREAD  = 1.06; // >1 widens the curve
 

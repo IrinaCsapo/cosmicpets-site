@@ -21,7 +21,7 @@
   /* brand, carried over from the Webflow original */
   --ink:          oklch(18.1% 0.115 273.4);   /* deep navy, headings */
   --ink-deep:     oklch(23.4% 0.153 270.4);
-  --body:         oklch(37% 0.052 288.2);     /* body copy, darkened for legibility */
+  --body:         oklch(30% 0.05 288.2);      /* body copy, darkened for legibility */
   --pink:         oklch(66.2% 0.238 6.1);     /* the hot pink */
   --pink-soft:    oklch(88% 0.075 6);
   --pink-wash:    oklch(97% 0.022 6);
@@ -33,6 +33,7 @@
   --paper-warm:   oklch(98.6% 0.006 300);
   --paper-tint:   oklch(97.2% 0.012 292);
   --line:         oklch(93.5% 0.012 288);
+  --line-field:   oklch(64% 0.038 288);       /* form controls, 3:1 for a11y */
 
   --display: 'Aventi', 'Asar', Georgia, serif;
   --serif:   'Asar', Georgia, serif;
@@ -453,7 +454,7 @@ p + p { margin-top: 1.05em; }
 }
 
 /* ── hero: a full-width, moving arc of framed portraits ─────────────────── */
-.fanwrap { position: relative; overflow: hidden; padding: 30px 0 40px; }
+.fanwrap { position: relative; overflow: hidden; padding: 38px 0 50px; }
 .fanrail {
   display: flex; width: max-content; align-items: flex-start;
   animation: fanmove 95s linear infinite;
@@ -466,7 +467,7 @@ p + p { margin-top: 1.05em; }
 .fanslot { flex: 0 0 auto; margin-inline: clamp(3px, 0.5vw, 10px); }
 .fancard {
   position: relative;
-  width: clamp(120px, 12vw, 172px);
+  width: clamp(156px, 15.6vw, 224px);
   transform-origin: bottom center;
   transform: translateY(6px);   /* gentle resting state before JS curves it */
   will-change: transform;
@@ -480,8 +481,8 @@ p + p { margin-top: 1.05em; }
 }
 .fan-name {
   font-family: 'Caveat', var(--serif), cursive;
-  text-align: center; font-size: 1.12rem; color: var(--ink);
-  margin-top: 8px; line-height: 1;
+  text-align: center; font-size: 1.4rem; color: var(--ink);
+  margin-top: 10px; line-height: 1;
 }
 
 .fan-chip {
@@ -503,7 +504,7 @@ p + p { margin-top: 1.05em; }
   .fanrail { animation: none; transform: translateX(-50%); }
 }
 @media (max-width: 620px) {
-  .fancard { width: clamp(120px, 34vw, 150px); }
+  .fancard { width: clamp(156px, 44vw, 195px); }
   .fan-chip { font-size: 0.76rem; padding: 6px 12px; }
 }
 
@@ -1120,9 +1121,15 @@ p + p { margin-top: 1.05em; }
 }
 .field input, .field textarea, .field select {
   font-family: var(--sans); font-size: 1rem; color: var(--ink);
-  background: var(--paper); border: 1px solid var(--line);
+  background: var(--paper); border: 1.5px solid var(--line-field);
   border-radius: 14px; padding: 15px 18px; width: 100%;
   transition: border-color .25s var(--ease), box-shadow .25s var(--ease);
+}
+.field input::placeholder, .field textarea::placeholder {
+  color: oklch(50% 0.03 288); opacity: 1;
+}
+.field input:hover, .field textarea:hover, .field select:hover {
+  border-color: oklch(55% 0.06 288);
 }
 .field textarea { resize: vertical; min-height: 150px; line-height: 1.6; }
 .field input:focus, .field textarea:focus, .field select:focus {
