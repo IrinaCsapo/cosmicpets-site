@@ -26,22 +26,22 @@
 
 ## Packages and pricing (GBP)
 
-- Cosmic Download — £59: a high-resolution digital file you print yourself, any size from A5 to A1.
-- Cosmic Print — £99: the artwork printed on 300gsm card and shipped to you, you frame it.
-- Cosmic Magic — £149: the artwork printed, framed and finished by hand with gold flakes, glitter and collage. Free UK delivery.
+- Cosmic Download (£59): a high-resolution digital file you print yourself, any size from A5 to A1.
+- Cosmic Print (£99): the artwork printed on 300gsm card and shipped to you, you frame it.
+- Cosmic Magic (£149): the artwork printed, framed and finished by hand with gold flakes, glitter and collage. Free UK delivery.
 - Gift vouchers are available for any package and never expire.
 - Order two or more portraits for 10% off.
 
 ## Pages
 
 - Home: https://www.cosmicpets.co.uk/
-- Gallery (the Cosmic Crew): https://www.cosmicpets.co.uk/gallery.html
-- Artwork / behind the scenes: https://www.cosmicpets.co.uk/artwork.html
-- Prices: https://www.cosmicpets.co.uk/prices.html
-- Photo guide: https://www.cosmicpets.co.uk/photo-guide.html
-- About: https://www.cosmicpets.co.uk/about.html
-- FAQs: https://www.cosmicpets.co.uk/faqs.html
-- Contact / order: https://www.cosmicpets.co.uk/contact.html
+- Gallery (the Cosmic Crew): https://www.cosmicpets.co.uk/gallery
+- Artwork / behind the scenes: https://www.cosmicpets.co.uk/artwork
+- Prices: https://www.cosmicpets.co.uk/prices
+- Photo guide: https://www.cosmicpets.co.uk/photo-guide
+- About: https://www.cosmicpets.co.uk/about
+- FAQs: https://www.cosmicpets.co.uk/faqs
+- Contact / order: https://www.cosmicpets.co.uk/contact
 
 ## Good to know
 
