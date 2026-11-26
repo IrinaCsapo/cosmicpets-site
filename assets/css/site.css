@@ -937,6 +937,17 @@ p + p { margin-top: 1.05em; }
 }
 .split-media-plain img { box-shadow: none; border-radius: var(--radius-lg); }
 
+/* soft pink halo behind the cut-out artist photo, echoing the portraits */
+.split-media-halo { position: relative; }
+.split-media-halo::before {
+  content: ''; position: absolute; z-index: 0; pointer-events: none;
+  left: 50%; top: 46%; transform: translate(-50%, -50%);
+  width: 84%; aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle, var(--pink-wash) 58%, oklch(93% 0.06 6 / 0.7) 100%);
+  box-shadow: inset 0 0 0 2px var(--pink-soft);
+}
+.split-media-halo img { position: relative; z-index: 1; border-radius: 0; }
+
 /* ── photo guide ───────────────────────────────────────────────────────── */
 
 .guide-pair {
