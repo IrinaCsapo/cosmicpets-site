@@ -145,11 +145,24 @@
     }
 
     function open(el) {
-      // step through only the portraits in the same group as the one clicked
-      var g = groupOf(el);
-      activeList = portraits.filter(function (p) { return groupOf(p) === g; });
+      // Step through only the portraits in the same group as the one clicked.
+      // Query the DOM live (so cards cloned for the infinite hero loop count),
+      // drop clones, and de-duplicate by slug so the counter reads the true set.
+      var g = groupOf(el), slug = el.getAttribute('data-slug'), seen = {}, i = 0;
+      activeList = [];
+      Array.prototype.forEach.call(document.querySelectorAll('[data-portrait]'), function (p) {
+        if (groupOf(p) !== g || p.hasAttribute('data-portrait-clone')) { return; }
+        var s = p.getAttribute('data-slug');
+        if (seen[s]) { return; }
+        seen[s] = 1;
+        activeList.push(p);
+      });
+      var startAt = 0;
+      for (i = 0; i < activeList.length; i++) {
+        if (activeList[i].getAttribute('data-slug') === slug) { startAt = i; break; }
+      }
       lastFocus = document.activeElement;
-      show(activeList.indexOf(el));
+      show(startAt);
       box.classList.add('is-open');
       document.documentElement.classList.add('no-scroll');
       document.body.classList.add('no-scroll');
@@ -162,8 +175,11 @@
       if (lastFocus) { lastFocus.focus(); }
     }
 
-    portraits.forEach(function (el) {
-      el.addEventListener('click', function () { open(el); });
+    // Delegated so portraits cloned later (the infinite hero loop) open too,
+    // without needing to be bound individually.
+    document.addEventListener('click', function (e) {
+      var el = e.target.closest && e.target.closest('[data-portrait]');
+      if (el) { open(el); }
     });
 
     box.querySelector('.sm-close').addEventListener('click', close);
@@ -367,22 +383,44 @@
   (function () {
     var wrap = document.querySelector('.fanwrap');
     if (!wrap) { return; }
-    var cards = Array.prototype.map.call(
-      wrap.querySelectorAll('.fanslot'),
-      function (el) { return { el: el, card: el.querySelector('.fancard') }; }
-    ).filter(function (c) { return c.card; });
-    if (!cards.length) { return; }
+    var rail = wrap.querySelector('.fanrail');
+    var originals = rail ? Array.prototype.slice.call(rail.querySelectorAll('.fanslot')) : [];
+    if (!originals.length) { return; }
 
     var reduced = window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    /* --- the arc --- */
-    var MAX_ROT = 15;    // degrees of tilt at the edge
-    var DROP    = 128;   // px an edge card sinks below centre
-    var RISE    = 16;    // px the centre card lifts
-    var MIN_SC  = 0.70;  // how small an edge card shrinks to
-    var SPREAD  = 1.12;  // >1 widens the curve
+    /* --- clone the set on both sides so the scroll never runs out (infinite
+       loop). The middle copy is the real, keyboard-focusable one; the flanking
+       copies are decorative duplicates hidden from assistive tech. --- */
+    var SETS = 3;
+    function cloneSet(before) {
+      originals.forEach(function (slot) {
+        var c = slot.cloneNode(true);
+        c.setAttribute('aria-hidden', 'true');
+        var b = c.querySelector('.fancard');
+        if (b) {
+          b.setAttribute('data-portrait-clone', '');
+          b.setAttribute('tabindex', '-1');
+          b.removeAttribute('style');
+        }
+        if (before) { rail.insertBefore(c, originals[0]); } else { rail.appendChild(c); }
+      });
+    }
+    cloneSet(true);    // a copy before the originals
+    cloneSet(false);   // a copy after the originals
 
+    // one continuous ribbon: drop the centring padding and snap so copies abut
+    rail.style.paddingInline = '0';
+    wrap.style.scrollSnapType = 'none';
+
+    var cards = Array.prototype.map.call(
+      rail.querySelectorAll('.fanslot'),
+      function (el) { return { el: el, card: el.querySelector('.fancard') }; }
+    ).filter(function (c) { return c.card; });
+
+    /* --- the arc --- */
+    var MAX_ROT = 15, DROP = 128, RISE = 16, MIN_SC = 0.70, SPREAD = 1.12;
     var raf = 0, running = false;
     function frame() {
       var r = wrap.getBoundingClientRect();
@@ -414,13 +452,27 @@
       }
     }
 
-    /* --- centre the middle card on load --- */
+    /* --- seamless wrap: keep the scroll inside the middle copy and teleport by
+       exactly one set width when it drifts out, landing on identical cards --- */
+    var setWidth = 0;
+    function measure() { setWidth = rail.scrollWidth / SETS; }
+    function wrapScroll() {
+      if (!setWidth) { return; }
+      var x = wrap.scrollLeft;
+      if (x < setWidth * 0.5) { wrap.scrollLeft = x + setWidth; }
+      else if (x > setWidth * (SETS - 0.5)) { wrap.scrollLeft = x - setWidth; }
+    }
+    wrap.addEventListener('scroll', wrapScroll, { passive: true });
+
+    /* --- start centred on the middle card of the real (middle) copy --- */
     function centreOn(idx) {
       var slot = cards[idx] && cards[idx].el;
       if (!slot) { return; }
       wrap.scrollLeft = slot.offsetLeft + slot.offsetWidth / 2 - wrap.clientWidth / 2;
     }
-    requestAnimationFrame(function () { centreOn(Math.floor(cards.length / 2)); });
+    var startIndex = originals.length + Math.floor(originals.length / 2);
+    requestAnimationFrame(function () { measure(); centreOn(startIndex); });
+    window.addEventListener('resize', function () { measure(); wrapScroll(); }, { passive: true });
 
     /* --- a vertical wheel over the fan scrolls it sideways --- */
     wrap.addEventListener('wheel', function (e) {
@@ -430,18 +482,19 @@
       }
     }, { passive: false });
 
-    /* --- click-and-drag to scroll (mouse only; touch uses native scrolling) --- */
-    var down = false, startX = 0, startScroll = 0, moved = false, suppressUntil = 0;
+    /* --- click-and-drag to scroll (mouse only; touch uses native scrolling).
+       Incremental, so it survives the seamless teleport mid-drag. --- */
+    var down = false, moved = false, startX = 0, lastX = 0, suppressUntil = 0;
     wrap.addEventListener('pointerdown', function (e) {
       if (e.pointerType !== 'mouse' || (e.button && e.button !== 0)) { return; }
-      down = true; moved = false; startX = e.clientX; startScroll = wrap.scrollLeft;
+      down = true; moved = false; startX = lastX = e.clientX;
       // note: do NOT enter drag mode yet, or a plain click would be swallowed
     });
     wrap.addEventListener('pointermove', function (e) {
       if (!down) { return; }
-      var dx = e.clientX - startX;
-      if (!moved && Math.abs(dx) > 5) { moved = true; wrap.classList.add('is-dragging'); }
-      if (moved) { wrap.scrollLeft = startScroll - dx; }
+      if (!moved && Math.abs(e.clientX - startX) > 5) { moved = true; wrap.classList.add('is-dragging'); }
+      if (moved) { wrap.scrollLeft -= (e.clientX - lastX); }
+      lastX = e.clientX;
     });
     function endDrag() {
       if (!down) { return; }
