@@ -105,7 +105,9 @@
     var mCount = box.querySelector('.sm-count');
     var mStory = box.querySelector('.sm-story');
     var mBody  = box.querySelector('.sm-body');
-    var index = 0, lastFocus = null;
+    var activeList = portraits, index = 0, lastFocus = null;
+
+    function groupOf(el) { return el.getAttribute('data-portrait-group') || ''; }
 
     function dataFor(el) {
       var slug = el.getAttribute('data-slug');
@@ -118,8 +120,8 @@
     }
 
     function show(i) {
-      index = (i + portraits.length) % portraits.length;
-      var d = dataFor(portraits[index]);
+      index = (i + activeList.length) % activeList.length;
+      var d = dataFor(activeList[index]);
 
       mImg.classList.remove('is-ready');
       var loader = new Image();
@@ -131,20 +133,23 @@
       loader.src = d.img;
 
       mName.textContent = d.name;
-      mCount.textContent = (index + 1) + ' / ' + portraits.length;
+      mCount.textContent = (index + 1) + ' / ' + activeList.length;
       mStory.innerHTML = d.story;
       mBody.scrollTop = 0;
 
       // warm the neighbours so stepping through is instant
       [1, -1].forEach(function (o) {
-        var n = dataFor(portraits[(index + o + portraits.length) % portraits.length]);
+        var n = dataFor(activeList[(index + o + activeList.length) % activeList.length]);
         if (n.img) { new Image().src = n.img; }
       });
     }
 
-    function open(i) {
+    function open(el) {
+      // step through only the portraits in the same group as the one clicked
+      var g = groupOf(el);
+      activeList = portraits.filter(function (p) { return groupOf(p) === g; });
       lastFocus = document.activeElement;
-      show(i);
+      show(activeList.indexOf(el));
       box.classList.add('is-open');
       document.documentElement.classList.add('no-scroll');
       document.body.classList.add('no-scroll');
@@ -157,8 +162,8 @@
       if (lastFocus) { lastFocus.focus(); }
     }
 
-    portraits.forEach(function (el, i) {
-      el.addEventListener('click', function () { open(i); });
+    portraits.forEach(function (el) {
+      el.addEventListener('click', function () { open(el); });
     });
 
     box.querySelector('.sm-close').addEventListener('click', close);
@@ -351,15 +356,15 @@
     }
   })();
 
-  /* ── hero fan: curve the moving polaroids into an arc ─────────────────────
-     The rail scrolls horizontally via CSS. Each frame this reads where every
-     card sits and writes a rotate + lift + scale from its distance to centre,
-     so cards flow through a fixed arc: upright and raised in the middle,
-     tilted and dropped toward the edges. Off under reduced motion. */
+  /* ── hero coverflow: scroll sideways, curve into an arc, click to open ─────
+     The rail scrolls horizontally (drag with a mouse, two-finger / touch, or a
+     vertical wheel mapped to sideways). Each frame reads where every card sits
+     and writes a rotate + lift + scale from its distance to centre, so cards
+     flow through a fixed arc: upright and large in the middle, tilted and
+     smaller at the edges. A mouse drag is prevented from firing a click so it
+     does not open a portrait mid-swipe. The arc is skipped under reduced
+     motion; scrolling and opening still work. */
   (function () {
-    var reducedFan = window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reducedFan) { return; }
     var wrap = document.querySelector('.fanwrap');
     if (!wrap) { return; }
     var cards = Array.prototype.map.call(
@@ -368,11 +373,15 @@
     ).filter(function (c) { return c.card; });
     if (!cards.length) { return; }
 
-    var MAX_ROT = 12;   // degrees of tilt at the edge
-    var DROP    = 86;   // px an edge card sinks below centre (scaled with larger cards)
-    var RISE    = 13;   // px the centre card lifts
-    var MIN_SC  = 0.9;  // how small an edge card shrinks to
-    var SPREAD  = 1.06; // >1 widens the curve
+    var reduced = window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    /* --- the arc --- */
+    var MAX_ROT = 15;    // degrees of tilt at the edge
+    var DROP    = 128;   // px an edge card sinks below centre
+    var RISE    = 16;    // px the centre card lifts
+    var MIN_SC  = 0.70;  // how small an edge card shrinks to
+    var SPREAD  = 1.12;  // >1 widens the curve
 
     var raf = 0, running = false;
     function frame() {
@@ -393,15 +402,64 @@
       }
       raf = requestAnimationFrame(frame);
     }
-    function start() { if (!running) { running = true; raf = requestAnimationFrame(frame); } }
+    function start() { if (!running && !reduced) { running = true; raf = requestAnimationFrame(frame); } }
     function stop() { if (running) { running = false; cancelAnimationFrame(raf); } }
-    if ('IntersectionObserver' in window) {
-      new IntersectionObserver(function (entries) {
-        if (entries[entries.length - 1].isIntersecting) { start(); } else { stop(); }
-      }, { threshold: 0 }).observe(wrap);
-    } else {
-      start();
+    if (!reduced) {
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (entries) {
+          if (entries[entries.length - 1].isIntersecting) { start(); } else { stop(); }
+        }, { threshold: 0 }).observe(wrap);
+      } else {
+        start();
+      }
     }
+
+    /* --- centre the middle card on load --- */
+    function centreOn(idx) {
+      var slot = cards[idx] && cards[idx].el;
+      if (!slot) { return; }
+      wrap.scrollLeft = slot.offsetLeft + slot.offsetWidth / 2 - wrap.clientWidth / 2;
+    }
+    requestAnimationFrame(function () { centreOn(Math.floor(cards.length / 2)); });
+
+    /* --- a vertical wheel over the fan scrolls it sideways --- */
+    wrap.addEventListener('wheel', function (e) {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        wrap.scrollLeft += e.deltaY;
+        e.preventDefault();
+      }
+    }, { passive: false });
+
+    /* --- click-and-drag to scroll (mouse only; touch uses native scrolling) --- */
+    var down = false, startX = 0, startScroll = 0, moved = false, suppressUntil = 0;
+    wrap.addEventListener('pointerdown', function (e) {
+      if (e.pointerType !== 'mouse' || (e.button && e.button !== 0)) { return; }
+      down = true; moved = false; startX = e.clientX; startScroll = wrap.scrollLeft;
+      // note: do NOT enter drag mode yet, or a plain click would be swallowed
+    });
+    wrap.addEventListener('pointermove', function (e) {
+      if (!down) { return; }
+      var dx = e.clientX - startX;
+      if (!moved && Math.abs(dx) > 5) { moved = true; wrap.classList.add('is-dragging'); }
+      if (moved) { wrap.scrollLeft = startScroll - dx; }
+    });
+    function endDrag() {
+      if (!down) { return; }
+      down = false;
+      wrap.classList.remove('is-dragging');
+      if (moved) { suppressUntil = Date.now() + 300; }  // swallow the click the drag ends on
+    }
+    wrap.addEventListener('pointerup', endDrag);
+    wrap.addEventListener('pointercancel', endDrag);
+    wrap.addEventListener('pointerleave', endDrag);
+
+    // capture phase: runs before a card's own click handler, so a drag never opens a portrait
+    wrap.addEventListener('click', function (e) {
+      if (moved || Date.now() < suppressUntil) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+      }
+    }, true);
   })();
 
   /* ── current year ────────────────────────────────────────────────────── */

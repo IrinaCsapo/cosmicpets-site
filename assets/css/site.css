@@ -453,59 +453,91 @@ p + p { margin-top: 1.05em; }
   text-decoration-color: var(--pink-soft);
 }
 
-/* ── hero: a full-width, moving arc of framed portraits ─────────────────── */
-.fanwrap { position: relative; overflow: hidden; padding: 38px 0 50px; }
+/* ── hero: a full-width coverflow of portraits you scroll and open ───────────
+   The rail scrolls horizontally (drag, wheel or touch). JS reads each card's
+   distance to centre every frame and curves it into a fixed arc: upright and
+   large in the middle, tilted and smaller toward the edges. Click a card to
+   open its story. */
+.fanwrap {
+  position: relative;
+  --fan-w: clamp(188px, 21vw, 300px);          /* base card width */
+  padding: 46px 0 54px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  cursor: grab;
+  scrollbar-width: none;                        /* Firefox */
+}
+.fanwrap::-webkit-scrollbar { display: none; } /* WebKit */
+.fanwrap.is-dragging { cursor: grabbing; }
+.fanwrap.is-dragging .fancard { pointer-events: none; }
+
 .fanrail {
   display: flex; width: max-content; align-items: flex-start;
-  animation: fanmove 95s linear infinite;
+  padding-inline: calc(50vw - var(--fan-w) / 2);  /* so the first/last card can reach centre */
 }
-.fanwrap:hover .fanrail { animation-play-state: paused; }
-@keyframes fanmove {           /* travels left to right */
-  from { transform: translateX(-50%); }
-  to   { transform: translateX(0); }
+.fanslot {
+  flex: 0 0 auto;
+  margin-inline: clamp(2px, 0.4vw, 10px);
+  scroll-snap-align: center;
 }
-.fanslot { flex: 0 0 auto; margin-inline: clamp(3px, 0.5vw, 10px); }
+
 .fancard {
-  position: relative;
-  width: clamp(156px, 15.6vw, 224px);
+  position: relative; display: block;
+  width: var(--fan-w);
+  margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit;
+  text-align: center; cursor: pointer;
   transform-origin: bottom center;
-  transform: translateY(6px);   /* gentle resting state before JS curves it */
+  transform: translateY(6px);                   /* gentle resting state before JS curves it */
   will-change: transform;
+  -webkit-tap-highlight-color: transparent;
 }
+.fan-img { display: block; position: relative; border-radius: 10px; overflow: hidden; }
 .fancard img {
   width: 100%; aspect-ratio: 1080 / 1518; object-fit: cover; display: block;
-  border-radius: 8px;
-  /* small, contained shadow so cards lift off the page without the drop
-     bleeding down into the next section */
-  box-shadow: 0 6px 16px oklch(18% 0.06 280 / 0.13);
+  box-shadow: 0 10px 26px oklch(18% 0.06 280 / 0.18);
+  transition: transform .4s var(--ease);
+}
+.fancard:hover .fan-img img,
+.fancard:focus-visible .fan-img img { transform: scale(1.04); }
+.fancard:focus-visible { outline: none; }
+.fancard:focus-visible .fan-img { outline: 3px solid var(--pink); outline-offset: 3px; }
+
+/* the big "Open" button that appears over a portrait on hover / focus */
+.fan-open {
+  position: absolute; top: 50%; left: 50%;
+  width: clamp(66px, 6.4vw, 96px); height: clamp(66px, 6.4vw, 96px);
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  background: oklch(18.1% 0.115 273.4 / 0.9);   /* brand navy, translucent */
+  color: oklch(100% 0 0);
+  font-family: var(--sans); font-weight: 600; font-size: 1rem; letter-spacing: 0.01em;
+  box-shadow: 0 12px 30px oklch(18% 0.06 280 / 0.35), 0 0 0 2px var(--pink);
+  opacity: 0; transform: translate(-50%, -50%) scale(0.8);
+  transition: opacity .25s var(--ease), transform .25s var(--ease);
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .fancard:hover .fan-open,
+  .fancard:focus-visible .fan-open {
+    opacity: 1; transform: translate(-50%, -50%) scale(1);
+  }
 }
 .fan-name {
   font-family: 'Caveat', var(--serif), cursive;
-  text-align: center; font-size: 1.4rem; color: var(--ink);
-  margin-top: 10px; line-height: 1;
+  text-align: center; font-size: 1.55rem; color: var(--ink);
+  margin-top: 12px; line-height: 1;
 }
-
-.fan-chip {
-  position: absolute; z-index: 8; white-space: nowrap;
-  display: inline-flex; align-items: center; gap: 7px;
-  background: oklch(100% 0 0 / 0.95);
-  border: 1px solid var(--line); border-radius: 999px;
-  padding: 8px 15px; font-size: 0.85rem; font-weight: 600; color: var(--ink);
-  box-shadow: 0 8px 22px oklch(18% 0.06 280 / 0.16);
-}
-.fan-chip::before {
-  content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--pink);
-}
-/* pinned to the card so each tag travels through the arc with its portrait */
-.fan-chip.is-top    { top: -13px; left: 50%; transform: translateX(-50%); }
-.fan-chip.is-bottom { bottom: 30px; left: 50%; transform: translateX(-50%); }
 
 @media (prefers-reduced-motion: reduce) {
-  .fanrail { animation: none; transform: translateX(-50%); }
+  .fanwrap { scroll-snap-type: x mandatory; }
+  .fancard { transform: none; }
 }
 @media (max-width: 620px) {
-  .fancard { width: clamp(156px, 44vw, 195px); }
-  .fan-chip { font-size: 0.76rem; padding: 6px 12px; }
+  .fanwrap { --fan-w: clamp(168px, 62vw, 232px); padding: 34px 0 42px; }
+  .fan-name { font-size: 1.35rem; }
 }
 
 /* ── hero carousel ─────────────────────────────────────────────────────────
