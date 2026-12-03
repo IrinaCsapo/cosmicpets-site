@@ -93,7 +93,7 @@
           '<h2 class="sm-name"></h2>' +
           '<hr class="rule">' +
           '<div class="sm-story"></div>' +
-          '<a class="btn btn-primary sm-cta" href="contact.html">Order a portrait like this</a>' +
+          '<a class="btn btn-primary sm-cta" href="contact">Order a portrait like this</a>' +
         '</div>' +
         '<button class="sm-btn sm-nav sm-prev" type="button" aria-label="Previous">‹</button>' +
         '<button class="sm-btn sm-nav sm-next" type="button" aria-label="Next">›</button>' +
