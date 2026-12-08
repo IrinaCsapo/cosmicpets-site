@@ -1135,7 +1135,8 @@ p + p { margin-top: 1.05em; }
   .mosaic { grid-template-columns: repeat(2, 1fr); grid-auto-rows: calc((100vw - 10px) / 2); }
   /* uniform squares on a phone, with the lead shot as a full-width banner */
   .mosaic-item.is-feature { grid-column: auto; grid-row: auto; }
-  .mosaic-item.m-lead { grid-column: span 2; grid-row: auto; }
+  /* full-width square so the lead photo shows in full, not cropped to a strip */
+  .mosaic-item.m-lead { grid-column: span 2; grid-row: span 2; }
 }
 
 /* ── form ──────────────────────────────────────────────────────────────── */
